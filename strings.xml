@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Auto Ad Closer</string>
+    <string name="accessibility_description">Looks for clearly labelled ad close or skip buttons and taps them.</string>
+</resources>
