@@ -18,18 +18,64 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Android project structure
+        run: |
+          mkdir -p app/src/main/java/com/autoadcloser app/src/main/res/xml app/src/main/res/values
+
+          [ -f "build.gradle.kts" ] && [ ! -f "app/build.gradle.kts" ] && cp build.gradle.kts app/build.gradle.kts
+          [ -f "MainActivity.kt" ] && cp MainActivity.kt app/src/main/java/com/autoadcloser/
+          [ -f "AdCloserService.kt" ] && cp AdCloserService.kt app/src/main/java/com/autoadcloser/
+          [ -f "accessibility_service_config.xml" ] && cp accessibility_service_config.xml app/src/main/res/xml/
+          [ -f "strings.xml" ] && cp strings.xml app/src/main/res/values/
+
+          if [ ! -f "app/src/main/AndroidManifest.xml" ]; then
+            cat <<'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application android:label="AutoAdCloser">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          fi
+
+          if [ ! -f "settings.gradle.kts" ]; then
+            cat <<'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AutoAdCloser"
+          include(":app")
+          EOF
+          fi
+
       - name: Build Debug APK
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          ls -la
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
           else
-            echo "gradlew missing - repo mein Android Gradle wrapper aur project structure chahiye"
-            exit 1
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
           fi
 
       - name: Upload APK Artifact
