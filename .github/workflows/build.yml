@@ -24,7 +24,6 @@ jobs:
       - name: Prepare Android project structure
         run: |
           mkdir -p app/src/main/java/com/autoadcloser app/src/main/res/xml app/src/main/res/values
-
           [ -f "MainActivity.kt" ] && cp MainActivity.kt app/src/main/java/com/autoadcloser/
           [ -f "AdCloserService.kt" ] && cp AdCloserService.kt app/src/main/java/com/autoadcloser/
           [ -f "accessibility_service_config.xml" ] && cp accessibility_service_config.xml app/src/main/res/xml/
@@ -107,10 +106,13 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
-          else
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
+          gradle wrapper --gradle-version 8.7 --distribution-type bin
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AutoAdCloser-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
